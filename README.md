@@ -1,80 +1,109 @@
-# 🅿️ ParkEase - Responsive Parking Slot Reservation System
+# 🅿️ ParkEase — Smart Multi-Location Parking Reservation System
 
-A clean, modern, and beginner-friendly Parking Slot Reservation Website built using pure **HTML5, CSS3, and Vanilla JavaScript** with **localStorage** persistence.
-
----
-
-## ✨ Features Implemented
-
-1. **Home Page with Parking Slots**:
-   - Live slots overview with real-time statistics (Total Slots, Available Slots, Booked Slots).
-   - Filter slots by status: **All**, **Available**, or **Booked**.
-2. **Visual Slot Cards**:
-   - Displays slots as modern cards: `Slot 1`, `Slot 2`, `Slot 3`, ..., `Slot 10`, etc.
-   - Vehicle type indicators: 🚗 Standard Car, 🚙 SUV, ⚡ EV Charging, 🏍️ Bike.
-3. **Color-Coded Status**:
-   - 🟢 **Green** = Available (with clickable "Reserve Now" button).
-   - 🔴 **Red** = Booked (shows reservation info and disabled status).
-4. **Interactive Reservation Flow**:
-   - Selecting any available slot opens a clean reservation modal with slot pre-selected.
-   - Select reservation **Date** (past dates disabled) and **Time** (12-hour/24-hour friendly).
-   - Select duration (1 hr, 2 hrs, 4 hrs, 8 hrs).
-5. **Customer Details Form**:
-   - Full Name, 10-digit Phone Number, and Vehicle Number plate input with validation.
-6. **Unique Booking ID Generation**:
-   - Generates a unique Booking ID upon submission (e.g., `PRK-72941`).
-7. **Digital Booking Confirmation Ticket**:
-   - Displays a printable/downloadable digital ticket receipt with:
-     - **Unique Booking ID**
-     - **Slot Number**
-     - **Date and Time**
-     - **Customer Name and Phone**
-     - **Vehicle Number**
-     - 📋 One-click **Copy Booking ID** button
-     - 🖨️ **Print Pass** button
-8. **Find My Booking (Lookup)**:
-   - Search active bookings anytime using Booking ID or Vehicle Number.
-   - View ticket pass or cancel reservation.
-9. **Admin Dashboard (PIN: `1234`)**:
-   - Secure access with quick demo unlock.
-   - **Add Slot**: Add new slots with custom name, type (Car, SUV, EV, Bike), and initial status.
-   - **Change Status**: Click to toggle any slot directly between Available and Booked.
-   - **Delete Slot**: Remove any slot with confirmation.
-   - **Manage Bookings**: View customer booking history and cancel/release slots.
-   - **Reset Demo Data**: Easily restore original sample slots.
-10. **Data Persistence**:
-    - Uses browser `localStorage` to save all slots and reservations across page refreshes.
-11. **Responsive Design**:
-    - Optimized for mobile screens, tablets, and desktop displays.
-    - Zero external frameworks or heavy libraries.
+A full-stack, responsive Car Parking Reservation web application built with **HTML5, CSS3, Vanilla JavaScript**, and a zero-dependency **Java 25 HTTP API + Persistent Relational Storage** backend (with an accompanying **MySQL 8.0 SQL schema**).
 
 ---
 
-## 🚀 How to Run the Website
+## ✨ Key Features
 
-### Option 1: Double-click to open
-Simply double-click `index.html` in your file explorer to open it directly in any modern browser (Chrome, Edge, Firefox, Safari).
+### Customer Experience
+- **Multi-Location Hubs**: Browse and switch across multiple parking locations (`Downtown Central Plaza`, `Airport Express Terminal`, `CyberHub Tech Park & Mall`), each with its own hourly base rate and operating hours.
+- **Date & Time-Based Availability**: Check live slot availability for any chosen **Location, Date, Start Time, and Duration** (1–24 hours).
+- **Dynamic Parking Fee Calculation**: Automatically computes fees using location base rate × vehicle multiplier (`Bike 0.5x`, `Car 1.0x`, `SUV 1.25x`, `EV 1.4x`) × duration, verified authoritatively on the server.
+- **User Accounts & Dashboard**: Register, sign in, update profile/default vehicle, track spending, filter booking history (`All`, `Confirmed`, `Cancelled`), and cancel reservations.
+- **Digital Ticket & Scannable QR Code**: Every confirmed booking generates a cryptographically unique Booking ID (`PRK-YYMMDD-XXXXXX`) and an offline **ISO/IEC 18004 SVG QR Code** ready for printing.
+- **Booking Lookup & Preserved History**: Search active or cancelled bookings by Booking ID or Vehicle Number; cancelled bookings remain preserved in history while immediately releasing the time slot.
 
-### Option 2: Run with local server (Optional)
-Using Python:
-```bash
-python -m http.server 8000
+### Security & Backend
+- **Overlap Prevention**: Transactional write-locked reservation checks block double-booking or overlapping time windows on the same slot (`409 Conflict`).
+- **Secure Authentication**: `PBKDF2WithHmacSHA256` password hashing with random salts and bearer session tokens (no hardcoded client-side admin PINs).
+- **XSS & Input Hardening**: Strict server-side validation, HTML escaping, and delegated event listeners.
+- **Persistent Database**: Atomic file-backed relational tables (`data/tables/*.json`) plus normalized SQL schema in [`database/schema.sql`](database/schema.sql).
+
+### Admin Dashboard
+- Server-authenticated admin portal (`POST /api/admin/login`).
+- Live analytics (locations, total slots, confirmed/cancelled bookings, revenue).
+- Add new parking locations and parking slots.
+- Toggle slot operational status (`Available` ↔ `Maintenance`) and safely delete unused slots.
+- View full customer booking history (including cancelled bookings) and cancel active reservations.
+
+---
+
+## 🚀 How to Run
+
+### Prerequisites
+- **Java JDK 17+** (tested with OpenJDK 25 — `start.ps1` automatically detects JDKs in `PATH`, `JAVA_HOME`, or `%USERPROFILE%\.jdks`).
+- Zero external packages or frameworks required.
+
+### Start the Full-Stack Server
+Double-click **`start.bat`** or run in PowerShell:
+```powershell
+.\start.ps1
 ```
-Then open `http://localhost:8000` in your web browser.
+Then open in your browser:
+- **Home / Parking Slots**: `http://localhost:5000/`
+- **My Dashboard**: `http://localhost:5000/#dashboard`
+- **Find Booking**: `http://localhost:5000/#lookup`
+- **Admin Portal**: `http://localhost:5000/#admin`
 
 ---
 
-## 🔑 Demo Admin Credentials
-- **PIN**: `1234`
-- Or simply click the **"Click here for instant demo unlock"** link on the Admin login screen.
+## 🔑 Seeded Demo Accounts
+- **Demo Customer**: `alex@parkease.com` / `User@123`
+- **Administrator**: `admin@parkease.com` / `Admin@123`
+
+---
+
+## 🧪 Running Automated Tests
+Compile and run the end-to-end integration test suite (covers auth, validation, fee math, overlap conflicts, cancellation history preservation, admin CRUD, and persistence across restarts):
+```powershell
+javac -d backend\build backend\src\*.java backend\test\ParkEaseTest.java
+java -cp backend\build ParkEaseTest
+```
+
+---
+
+## 🔌 REST API Endpoints
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/health` | Server health status |
+| `GET` | `/api/locations` | List parking locations with live slot counts |
+| `GET` | `/api/slots` | Query time-window availability & rates |
+| `POST` | `/api/auth/register` | Register a new customer account |
+| `POST` | `/api/auth/login` | Customer login |
+| `POST` | `/api/auth/logout` | Invalidate session token |
+| `GET` / `PUT` | `/api/auth/me`, `/api/auth/profile` | Get or update authenticated profile |
+| `POST` | `/api/bookings` | Create booking (validates window, prevents overlap, computes fee) |
+| `GET` | `/api/bookings/my` | Authenticated user's booking history |
+| `GET` | `/api/bookings/lookup?q=` | Lookup reservation by Booking ID or Vehicle Number |
+| `POST` | `/api/bookings/:id/cancel` | Cancel booking (preserves record as `cancelled`) |
+| `POST` | `/api/admin/login` | Admin login |
+| `GET` | `/api/admin/dashboard` | Admin analytics, locations, slots & full booking history |
+| `POST` | `/api/admin/locations` | Add new parking location |
+| `POST` | `/api/admin/slots` | Add new parking slot |
+| `PATCH` / `DELETE` | `/api/admin/slots/:id` | Toggle maintenance status or delete unused slot |
+| `POST` | `/api/admin/bookings/:id/cancel` | Admin cancel booking |
 
 ---
 
 ## 📂 Project Structure
 ```
 parking slot/
-├── index.html        # Main HTML structure & semantic layout
-├── style.css         # Modern, responsive CSS styling & print rules
-├── app.js            # Booking logic, admin controls & localStorage
-└── README.md         # Documentation & guide
+├── index.html                 # Main responsive UI markup
+├── style.css                  # Modern responsive & print stylesheet
+├── app.js                     # Frontend API client, validation, fee & dashboard logic
+├── qrcode.js                  # Self-contained offline ISO/IEC 18004 QR SVG generator
+├── start.ps1 / start.bat      # One-click compile & server launcher
+├── database/
+│   └── schema.sql             # Normalized MySQL 8.0+ relational schema
+└── backend/
+    ├── src/
+    │   ├── ParkEaseServer.java # HTTP API & static file server
+    │   ├── Database.java       # Thread-safe persistent store & overlap engine
+    │   ├── Models.java         # Domain models
+    │   ├── SecurityUtil.java   # PBKDF2 hashing, unique ID & input validation
+    │   └── JsonUtil.java       # Zero-dependency JSON parser/serializer
+    └── test/
+        └── ParkEaseTest.java   # End-to-end integration test suite
 ```

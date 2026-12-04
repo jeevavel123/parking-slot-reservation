@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ParkEase - Smart Parking Slot Reservation</title>
   <link rel="stylesheet" href="style.css">
-  <!-- Google Fonts for modern clean typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -14,55 +13,126 @@
   <!-- Top Navigation Header -->
   <header class="site-header">
     <div class="container header-container">
-      <div class="brand" id="brandLogo" onclick="switchView('slotsView')">
+      <div class="brand" id="brandLogo" role="button" tabindex="0">
         <span class="brand-icon">🅿️</span>
         <div class="brand-text">
           <h1>ParkEase</h1>
-          <p class="brand-tagline">Smart & Quick Parking Reservation</p>
+          <p class="brand-tagline">Smart Multi-Location Parking Reservation</p>
         </div>
       </div>
-      <nav class="nav-tabs">
-        <button class="nav-btn active" id="tabSlotsBtn" onclick="switchView('slotsView')">
+
+      <nav class="nav-tabs" aria-label="Primary Navigation">
+        <button class="nav-btn active" id="tabSlotsBtn" data-view="slotsView">
           <span class="nav-icon">🚗</span> Parking Slots
         </button>
-        <button class="nav-btn" id="tabLookupBtn" onclick="switchView('lookupView')">
+        <button class="nav-btn" id="tabLookupBtn" data-view="lookupView">
           <span class="nav-icon">🔍</span> Find Booking
         </button>
-        <button class="nav-btn" id="tabAdminBtn" onclick="switchView('adminView')">
-          <span class="nav-icon">⚙️</span> Admin Dashboard
+        <button class="nav-btn" id="tabUserBtn" data-view="userView">
+          <span class="nav-icon">👤</span> My Dashboard
+        </button>
+        <button class="nav-btn" id="tabAdminBtn" data-view="adminView">
+          <span class="nav-icon">⚙️</span> Admin
         </button>
       </nav>
+
+      <div class="header-auth-area" id="headerAuthArea">
+        <button class="btn btn-primary btn-sm" id="headerSignInBtn">Sign In / Register</button>
+      </div>
     </div>
   </header>
 
   <!-- Notification Toast Container -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
+  <!-- Server Connection Error Banner -->
+  <div id="serverErrorBanner" class="server-error-banner hidden" role="alert">
+    <div class="container banner-inner">
+      <span id="serverErrorMessage">Unable to reach ParkEase backend server. Start the server with <code>start.bat</code> or <code>start.ps1</code>.</span>
+      <button class="btn btn-outline btn-sm" id="retryConnectionBtn">Retry</button>
+    </div>
+  </div>
+
   <!-- Main Content Container -->
   <main class="container main-content">
 
     <!-- VIEW 1: PARKING SLOTS (Customer Home View) -->
     <section id="slotsView" class="view-section active">
+
+      <!-- Location Cards Selector -->
+      <div class="section-block">
+        <div class="section-heading-row">
+          <div>
+            <h2>📍 Choose Parking Location</h2>
+            <p class="section-subtitle">Select a hub to view live slot availability and hourly rates.</p>
+          </div>
+        </div>
+        <div id="locationsStrip" class="locations-grid">
+          <!-- Dynamically rendered location cards -->
+        </div>
+      </div>
+
+      <!-- Date & Time Availability Search Bar -->
+      <div class="availability-bar card-surface">
+        <div class="availability-bar-header">
+          <h3>🕒 Check Availability by Date &amp; Time</h3>
+          <span class="window-badge" id="activeWindowBadge">Showing live window</span>
+        </div>
+        <form id="availabilityFilterForm" class="availability-form">
+          <div class="form-group">
+            <label for="filterLocation">Location</label>
+            <select id="filterLocation">
+              <option value="all">All Locations</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="filterDate">Date</label>
+            <input type="date" id="filterDate" required>
+          </div>
+          <div class="form-group">
+            <label for="filterTime">Start Time</label>
+            <input type="time" id="filterTime" required>
+          </div>
+          <div class="form-group">
+            <label for="filterDuration">Duration</label>
+            <select id="filterDuration">
+              <option value="1">1 Hour</option>
+              <option value="2" selected>2 Hours</option>
+              <option value="3">3 Hours</option>
+              <option value="4">4 Hours</option>
+              <option value="6">6 Hours</option>
+              <option value="8">8 Hours</option>
+              <option value="12">12 Hours</option>
+              <option value="24">24 Hours</option>
+            </select>
+          </div>
+          <div class="form-group submit-col">
+            <label>&nbsp;</label>
+            <button type="submit" class="btn btn-primary">Check Slots</button>
+          </div>
+        </form>
+      </div>
+
       <!-- Live Statistics Overview -->
       <div class="stats-grid">
         <div class="stat-card">
           <div class="stat-icon total-icon">🏷️</div>
           <div class="stat-info">
-            <span class="stat-label">Total Slots</span>
+            <span class="stat-label">Matching Slots</span>
             <span class="stat-value" id="statTotalSlots">0</span>
           </div>
         </div>
         <div class="stat-card available-stat">
           <div class="stat-icon available-icon">🟢</div>
           <div class="stat-info">
-            <span class="stat-label">Available Slots</span>
+            <span class="stat-label">Available For Time</span>
             <span class="stat-value text-green" id="statAvailableSlots">0</span>
           </div>
         </div>
         <div class="stat-card booked-stat">
           <div class="stat-icon booked-icon">🔴</div>
           <div class="stat-info">
-            <span class="stat-label">Booked Slots</span>
+            <span class="stat-label">Booked / Maintenance</span>
             <span class="stat-value text-red" id="statBookedSlots">0</span>
           </div>
         </div>
@@ -71,25 +141,36 @@
       <!-- Controls & Filter Toolbar -->
       <div class="toolbar-card">
         <div class="filter-group">
-          <span class="filter-title">Filter Status:</span>
-          <div class="pill-group">
-            <button class="pill-btn active" onclick="filterSlots('all', this)">All Slots</button>
-            <button class="pill-btn pill-green" onclick="filterSlots('available', this)">🟢 Available</button>
-            <button class="pill-btn pill-red" onclick="filterSlots('booked', this)">🔴 Booked</button>
+          <span class="filter-title">Status:</span>
+          <div class="pill-group" id="statusFilterGroup">
+            <button type="button" class="pill-btn active" data-status="all">All</button>
+            <button type="button" class="pill-btn pill-green" data-status="available">🟢 Available</button>
+            <button type="button" class="pill-btn pill-red" data-status="booked">🔴 Booked</button>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-title">Vehicle:</span>
+          <div class="pill-group" id="typeFilterGroup">
+            <button type="button" class="pill-btn active" data-type="all">All Types</button>
+            <button type="button" class="pill-btn" data-type="Car">🚗 Car</button>
+            <button type="button" class="pill-btn" data-type="SUV">🚙 SUV</button>
+            <button type="button" class="pill-btn" data-type="EV">⚡ EV</button>
+            <button type="button" class="pill-btn" data-type="Bike">🏍️ Bike</button>
           </div>
         </div>
 
         <div class="legend-group">
           <div class="legend-item"><span class="legend-dot dot-green"></span> Available</div>
-          <div class="legend-item"><span class="legend-dot dot-red"></span> Booked</div>
+          <div class="legend-item"><span class="legend-dot dot-red"></span> Booked / Maintenance</div>
         </div>
       </div>
 
       <!-- Parking Slot Cards Grid Section -->
       <div class="slots-section-header">
         <div>
-          <h2>Available Parking Spaces</h2>
-          <p class="section-subtitle">Click on any green <span class="badge badge-available">Available</span> slot to reserve it instantly.</p>
+          <h2>Parking Spaces</h2>
+          <p class="section-subtitle">Select any green <span class="badge badge-available">Available</span> slot to view pricing and reserve for your chosen time.</p>
         </div>
       </div>
 
@@ -103,12 +184,12 @@
       <div class="content-card lookup-card">
         <div class="card-header">
           <h2>🔍 Find Your Parking Reservation</h2>
-          <p class="card-desc">Enter your unique Booking ID or vehicle number to view your confirmation details.</p>
+          <p class="card-desc">Enter your unique Booking ID (e.g. <code>PRK-261203-XXXXXX</code>) or vehicle number to inspect status, view QR pass, or cancel.</p>
         </div>
-        <form id="lookupForm" onsubmit="handleBookingLookup(event)" class="lookup-form">
+        <form id="lookupForm" class="lookup-form">
           <div class="form-group flex-1">
             <label for="lookupQuery">Booking ID or Vehicle Number</label>
-            <input type="text" id="lookupQuery" placeholder="e.g., PRK-4829 or DL-01-AB-1234" required>
+            <input type="text" id="lookupQuery" placeholder="e.g., PRK-261203-A7K9M2 or MH-12-AB-1234" required>
           </div>
           <button type="submit" class="btn btn-primary lookup-btn">Search Booking</button>
         </form>
@@ -116,36 +197,240 @@
       </div>
     </section>
 
-    <!-- VIEW 3: ADMIN DASHBOARD -->
+    <!-- VIEW 3: USER DASHBOARD -->
+    <section id="userView" class="view-section">
+      <!-- Shown when user is NOT signed in -->
+      <div id="userGuestPanel" class="auth-split-wrapper">
+        <div class="content-card auth-card">
+          <div class="auth-tabs">
+            <button type="button" class="auth-tab-btn active" id="showLoginTabBtn">Sign In</button>
+            <button type="button" class="auth-tab-btn" id="showRegisterTabBtn">Create Account</button>
+          </div>
+
+          <form id="userLoginForm" class="auth-form">
+            <h3>Welcome Back</h3>
+            <p class="card-desc">Sign in to manage active bookings, view full history, and autofill vehicle details.</p>
+            <div class="form-group">
+              <label for="loginEmail">Email Address</label>
+              <input type="email" id="loginEmail" placeholder="you@example.com" required>
+            </div>
+            <div class="form-group">
+              <label for="loginPassword">Password</label>
+              <input type="password" id="loginPassword" placeholder="Enter your password" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+            <p class="demo-account-note">Sample customer: <code>alex@parkease.com</code> / <code>User@123</code></p>
+          </form>
+
+          <form id="userRegisterForm" class="auth-form hidden">
+            <h3>Create ParkEase Account</h3>
+            <p class="card-desc">Register once for faster bookings and complete reservation history.</p>
+            <div class="form-group">
+              <label for="regName">Full Name</label>
+              <input type="text" id="regName" placeholder="e.g. Priya Sharma" required maxlength="60">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="regEmail">Email</label>
+                <input type="email" id="regEmail" placeholder="priya@example.com" required>
+              </div>
+              <div class="form-group">
+                <label for="regPhone">Phone Number</label>
+                <input type="tel" id="regPhone" placeholder="9876543210" required>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="regVehicle">Default Vehicle (Optional)</label>
+                <input type="text" id="regVehicle" placeholder="MH-12-AB-1234" style="text-transform: uppercase;">
+              </div>
+              <div class="form-group">
+                <label for="regPassword">Password (min 6 chars)</label>
+                <input type="password" id="regPassword" placeholder="••••••" minlength="6" required>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-success btn-full">Create Account</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Shown when user IS signed in -->
+      <div id="userDashboardPanel" class="hidden">
+        <div class="dashboard-header-bar">
+          <div>
+            <h2>👤 My Parking Dashboard</h2>
+            <p class="section-subtitle">Signed in as <strong id="dashUserName">User</strong> (<span id="dashUserEmail"></span>)</p>
+          </div>
+          <div class="admin-top-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="toggleEditProfileBtn">✏️ Edit Profile</button>
+            <button type="button" class="btn btn-outline-danger btn-sm" id="userLogoutBtn">Sign Out</button>
+          </div>
+        </div>
+
+        <!-- Edit Profile Drawer -->
+        <div id="editProfileCard" class="admin-card hidden">
+          <h3>Update Profile Details</h3>
+          <form id="editProfileForm" class="add-slot-form" style="margin-top: 1rem;">
+            <div class="form-group">
+              <label for="profileNameInput">Full Name</label>
+              <input type="text" id="profileNameInput" required>
+            </div>
+            <div class="form-group">
+              <label for="profilePhoneInput">Phone</label>
+              <input type="tel" id="profilePhoneInput" required>
+            </div>
+            <div class="form-group">
+              <label for="profileVehicleInput">Default Vehicle</label>
+              <input type="text" id="profileVehicleInput" style="text-transform: uppercase;">
+            </div>
+            <div class="form-group submit-col">
+              <label>&nbsp;</label>
+              <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- User Summary Stats -->
+        <div class="stats-grid stats-grid-4">
+          <div class="stat-card">
+            <div class="stat-icon total-icon">🎫</div>
+            <div class="stat-info">
+              <span class="stat-label">Total Bookings</span>
+              <span class="stat-value" id="userStatTotal">0</span>
+            </div>
+          </div>
+          <div class="stat-card available-stat">
+            <div class="stat-icon available-icon">✅</div>
+            <div class="stat-info">
+              <span class="stat-label">Confirmed</span>
+              <span class="stat-value text-green" id="userStatConfirmed">0</span>
+            </div>
+          </div>
+          <div class="stat-card booked-stat">
+            <div class="stat-icon booked-icon">🚫</div>
+            <div class="stat-info">
+              <span class="stat-label">Cancelled</span>
+              <span class="stat-value text-red" id="userStatCancelled">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon total-icon">💳</div>
+            <div class="stat-info">
+              <span class="stat-label">Active Spend</span>
+              <span class="stat-value" id="userStatSpent">₹0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- User Booking History -->
+        <div class="admin-card">
+          <div class="card-header-flex">
+            <h3>📜 My Booking History</h3>
+            <div class="pill-group" id="userHistoryFilterGroup">
+              <button type="button" class="pill-btn active" data-history-status="all">All</button>
+              <button type="button" class="pill-btn pill-green" data-history-status="confirmed">Confirmed</button>
+              <button type="button" class="pill-btn pill-red" data-history-status="cancelled">Cancelled</button>
+            </div>
+          </div>
+          <div id="userBookingsList" class="user-bookings-list">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: ADMIN DASHBOARD -->
     <section id="adminView" class="view-section">
-      <!-- Admin Authentication Banner (Simple PIN protection with demo unlock) -->
+      <!-- Secure Admin Authentication Form -->
       <div id="adminLockOverlay" class="admin-auth-card">
         <div class="auth-icon">🔐</div>
-        <h2>Admin Access Required</h2>
-        <p>Please enter the admin PIN to manage slots, change statuses, and view all bookings.</p>
-        <form id="adminLoginForm" onsubmit="handleAdminLogin(event)" class="admin-login-form">
-          <div class="pin-input-group">
-            <input type="password" id="adminPinInput" placeholder="Enter PIN (Default: 1234)" autocomplete="off">
-            <button type="submit" class="btn btn-primary">Unlock Dashboard</button>
+        <h2>Administrator Sign In</h2>
+        <p>Enter your administrator credentials to manage locations, slots, maintenance status, and full booking records.</p>
+        <form id="adminLoginForm" class="admin-login-form">
+          <div class="form-group" style="text-align: left;">
+            <label for="adminEmailInput">Admin Email</label>
+            <input type="email" id="adminEmailInput" placeholder="admin@parkease.com" required autocomplete="username">
           </div>
-          <div class="demo-hint">
-            <span>Demo default PIN: <strong>1234</strong></span>
-            <button type="button" class="btn-link" onclick="quickDemoLogin()">Click here for instant demo unlock</button>
+          <div class="form-group" style="text-align: left;">
+            <label for="adminPasswordInput">Password</label>
+            <input type="password" id="adminPasswordInput" placeholder="Enter admin password" required autocomplete="current-password">
           </div>
+          <button type="submit" class="btn btn-primary btn-full">Sign In to Admin Panel</button>
         </form>
       </div>
 
-      <!-- Admin Panel Content (Hidden until unlocked) -->
+      <!-- Admin Panel Content (Hidden until server-authenticated as admin) -->
       <div id="adminPanelContent" class="admin-panel-content hidden">
         <div class="admin-header-bar">
           <div>
             <h2>⚙️ Parking Admin Dashboard</h2>
-            <p class="section-subtitle">Manage parking slot availability, add new slots, delete slots, and view customer bookings.</p>
+            <p class="section-subtitle">Manage parking locations, slot inventory, maintenance status, and booking history.</p>
           </div>
           <div class="admin-top-actions">
-            <button class="btn btn-outline-danger btn-sm" onclick="resetDefaultSlots()">🔄 Reset Demo Data</button>
-            <button class="btn btn-outline btn-sm" onclick="lockAdminPanel()">🔒 Lock Admin</button>
+            <button type="button" class="btn btn-outline btn-sm" id="refreshAdminBtn">🔄 Refresh</button>
+            <button type="button" class="btn btn-outline-danger btn-sm" id="lockAdminBtn">🔒 Sign Out Admin</button>
           </div>
+        </div>
+
+        <!-- Admin Analytics -->
+        <div class="stats-grid stats-grid-4" id="adminAnalyticsGrid">
+          <div class="stat-card">
+            <div class="stat-icon total-icon">📍</div>
+            <div class="stat-info">
+              <span class="stat-label">Locations / Slots</span>
+              <span class="stat-value" id="adminStatInventory">0 / 0</span>
+            </div>
+          </div>
+          <div class="stat-card available-stat">
+            <div class="stat-icon available-icon">📋</div>
+            <div class="stat-info">
+              <span class="stat-label">Confirmed Bookings</span>
+              <span class="stat-value text-green" id="adminStatConfirmed">0</span>
+            </div>
+          </div>
+          <div class="stat-card booked-stat">
+            <div class="stat-icon booked-icon">↩️</div>
+            <div class="stat-info">
+              <span class="stat-label">Cancelled (Preserved)</span>
+              <span class="stat-value text-red" id="adminStatCancelled">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon total-icon">💰</div>
+            <div class="stat-info">
+              <span class="stat-label">Active Revenue</span>
+              <span class="stat-value" id="adminStatRevenue">₹0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add Parking Location Card -->
+        <div class="admin-card">
+          <div class="card-header">
+            <h3>📍 Add New Parking Location</h3>
+          </div>
+          <form id="addLocationForm" class="add-slot-form">
+            <div class="form-group">
+              <label for="newLocName">Location Name</label>
+              <input type="text" id="newLocName" placeholder="e.g. Westside Metro Hub" required>
+            </div>
+            <div class="form-group">
+              <label for="newLocCity">City</label>
+              <input type="text" id="newLocCity" placeholder="e.g. Pune" required>
+            </div>
+            <div class="form-group">
+              <label for="newLocAddress">Address</label>
+              <input type="text" id="newLocAddress" placeholder="e.g. Station Road, Gate 2" required>
+            </div>
+            <div class="form-group">
+              <label for="newLocRate">Base Rate (₹/hr)</label>
+              <input type="number" id="newLocRate" min="10" max="5000" value="50" required>
+            </div>
+            <div class="form-group submit-col">
+              <label>&nbsp;</label>
+              <button type="submit" class="btn btn-primary">+ Add Location</button>
+            </div>
+          </form>
         </div>
 
         <!-- Add Slot Form Card -->
@@ -153,25 +438,29 @@
           <div class="card-header">
             <h3>➕ Add New Parking Slot</h3>
           </div>
-          <form id="addSlotForm" onsubmit="handleAddSlot(event)" class="add-slot-form">
+          <form id="addSlotForm" class="add-slot-form">
+            <div class="form-group">
+              <label for="newSlotLocation">Location</label>
+              <select id="newSlotLocation" required></select>
+            </div>
             <div class="form-group">
               <label for="newSlotName">Slot Name / Number</label>
-              <input type="text" id="newSlotName" placeholder="e.g. Slot 11, VIP 1, B2-05" required>
+              <input type="text" id="newSlotName" placeholder="e.g. Slot 11, VIP-1" required>
             </div>
             <div class="form-group">
               <label for="newSlotType">Vehicle / Slot Type</label>
               <select id="newSlotType">
-                <option value="Car">🚗 Car (Standard)</option>
-                <option value="SUV">🚙 SUV / Large</option>
-                <option value="EV">⚡ EV Charging Slot</option>
-                <option value="Bike">🏍️ Two-Wheeler / Bike</option>
+                <option value="Car">🚗 Car (1.0x)</option>
+                <option value="SUV">🚙 SUV / Large (1.25x)</option>
+                <option value="EV">⚡ EV Charging (1.4x)</option>
+                <option value="Bike">🏍️ Two-Wheeler (0.5x)</option>
               </select>
             </div>
             <div class="form-group">
               <label for="newSlotStatus">Initial Status</label>
               <select id="newSlotStatus">
                 <option value="available">🟢 Available</option>
-                <option value="booked">🔴 Booked</option>
+                <option value="maintenance">🛠️ Maintenance</option>
               </select>
             </div>
             <div class="form-group submit-col">
@@ -185,47 +474,55 @@
         <div class="admin-card">
           <div class="card-header-flex">
             <h3>🗂️ Manage Parking Slots (<span id="adminSlotCount">0</span>)</h3>
-            <span class="help-text">Click the status button to toggle between Available and Booked.</span>
+            <div class="filter-group">
+              <select id="adminSlotLocationFilter" class="compact-select">
+                <option value="all">All Locations</option>
+              </select>
+            </div>
           </div>
           <div class="table-responsive">
             <table class="admin-table" id="adminSlotsTable">
               <thead>
                 <tr>
+                  <th>Location</th>
                   <th>Slot Name</th>
                   <th>Type</th>
-                  <th>Status</th>
-                  <th>Current Booking</th>
+                  <th>Rate/Hr</th>
+                  <th>Operational Status</th>
+                  <th>Current Window</th>
                   <th>Actions</th>
                 </tr>
               </thead>
-              <tbody id="adminSlotsTableBody">
-                <!-- Dynamically populated -->
-              </tbody>
+              <tbody id="adminSlotsTableBody"></tbody>
             </table>
           </div>
         </div>
 
-        <!-- Admin All Bookings Table -->
+        <!-- Admin All Bookings History Table -->
         <div class="admin-card">
           <div class="card-header-flex">
-            <h3>📋 Customer Bookings History (<span id="adminBookingsCount">0</span>)</h3>
+            <h3>📋 All Customer Bookings History (<span id="adminBookingsCount">0</span>)</h3>
+            <div class="pill-group" id="adminBookingFilterGroup">
+              <button type="button" class="pill-btn active" data-admin-booking-status="all">All</button>
+              <button type="button" class="pill-btn pill-green" data-admin-booking-status="confirmed">Confirmed</button>
+              <button type="button" class="pill-btn pill-red" data-admin-booking-status="cancelled">Cancelled</button>
+            </div>
           </div>
           <div class="table-responsive">
             <table class="admin-table" id="adminBookingsTable">
               <thead>
                 <tr>
                   <th>Booking ID</th>
-                  <th>Slot</th>
-                  <th>Customer Name</th>
-                  <th>Phone</th>
-                  <th>Vehicle Number</th>
-                  <th>Date & Time</th>
+                  <th>Location &amp; Slot</th>
+                  <th>Customer</th>
+                  <th>Vehicle</th>
+                  <th>Date &amp; Time</th>
+                  <th>Total Fee</th>
+                  <th>Status</th>
                   <th>Action</th>
                 </tr>
               </thead>
-              <tbody id="adminBookingsTableBody">
-                <!-- Dynamically populated -->
-              </tbody>
+              <tbody id="adminBookingsTableBody"></tbody>
             </table>
           </div>
         </div>
@@ -242,88 +539,107 @@
           <span class="modal-badge">Reservation</span>
           <h3 id="modalSlotTitle">Book Parking Slot</h3>
         </div>
-        <button class="modal-close-btn" onclick="closeBookingModal()" title="Close">&times;</button>
+        <button type="button" class="modal-close-btn" id="closeBookingModalBtn" title="Close">&times;</button>
       </div>
 
-      <form id="bookingForm" onsubmit="handleBookingSubmit(event)" class="modal-body">
+      <form id="bookingForm" class="modal-body">
         <input type="hidden" id="bookingSlotId">
+        <input type="hidden" id="bookingHourlyRate">
 
         <!-- Selected Slot Quick Info Pill -->
         <div class="slot-summary-banner">
           <div class="banner-item">
-            <span class="banner-label">Selected Slot:</span>
+            <span class="banner-label">Location:</span>
+            <span class="banner-val" id="bannerLocationName">Downtown</span>
+          </div>
+          <div class="banner-item">
+            <span class="banner-label">Slot:</span>
             <span class="banner-val" id="bannerSlotName">Slot 1</span>
           </div>
           <div class="banner-item">
-            <span class="banner-label">Vehicle Type:</span>
-            <span class="banner-val" id="bannerSlotType">Car</span>
-          </div>
-          <div class="banner-item">
-            <span class="banner-label">Status:</span>
-            <span class="badge badge-available">🟢 Available</span>
+            <span class="banner-label">Type &amp; Rate:</span>
+            <span class="banner-val" id="bannerSlotType">Car • ₹50/hr</span>
           </div>
         </div>
 
-        <!-- Form fields: Date & Time -->
+        <!-- Form fields: Date, Time, Duration -->
         <div class="form-row">
           <div class="form-group">
             <label for="bookDate">Date <span class="req">*</span></label>
             <input type="date" id="bookDate" required>
           </div>
           <div class="form-group">
-            <label for="bookTime">Time <span class="req">*</span></label>
+            <label for="bookTime">Start Time <span class="req">*</span></label>
             <input type="time" id="bookTime" required>
           </div>
         </div>
 
-        <!-- Duration Select -->
         <div class="form-group">
           <label for="bookDuration">Duration <span class="req">*</span></label>
           <select id="bookDuration" required>
-            <option value="1 Hour">1 Hour</option>
-            <option value="2 Hours" selected>2 Hours</option>
-            <option value="4 Hours">4 Hours</option>
-            <option value="8 Hours">8 Hours (Full Day)</option>
+            <option value="1">1 Hour</option>
+            <option value="2" selected>2 Hours</option>
+            <option value="3">3 Hours</option>
+            <option value="4">4 Hours</option>
+            <option value="6">6 Hours</option>
+            <option value="8">8 Hours (Full Day)</option>
+            <option value="12">12 Hours</option>
+            <option value="24">24 Hours</option>
           </select>
         </div>
 
         <!-- Customer details -->
         <div class="form-group">
           <label for="bookName">Full Name <span class="req">*</span></label>
-          <input type="text" id="bookName" placeholder="e.g. John Doe" required maxlength="50">
+          <input type="text" id="bookName" placeholder="e.g. John Doe" required maxlength="60">
         </div>
 
         <div class="form-row">
           <div class="form-group">
             <label for="bookPhone">Phone Number <span class="req">*</span></label>
-            <input type="tel" id="bookPhone" placeholder="e.g. 9876543210" pattern="[0-9]{10}" title="Please enter a valid 10-digit phone number" required>
+            <input type="tel" id="bookPhone" placeholder="e.g. 9876543210" pattern="[0-9]{10,15}" title="Enter 10 to 15 digits" required>
           </div>
           <div class="form-group">
             <label for="bookVehicle">Vehicle Number <span class="req">*</span></label>
-            <input type="text" id="bookVehicle" placeholder="e.g. MH-12-AB-1234" uppercase style="text-transform: uppercase;" required>
+            <input type="text" id="bookVehicle" placeholder="e.g. MH-12-AB-1234" style="text-transform: uppercase;" required maxlength="16">
+          </div>
+        </div>
+
+        <!-- Live Fee Calculation Card -->
+        <div class="fee-summary-box">
+          <div class="fee-row">
+            <span>Hourly Rate</span>
+            <strong id="feeHourlyDisplay">₹50</strong>
+          </div>
+          <div class="fee-row">
+            <span>Duration</span>
+            <strong id="feeDurationDisplay">2 Hours</strong>
+          </div>
+          <div class="fee-divider"></div>
+          <div class="fee-row fee-total">
+            <span>Total Parking Fee</span>
+            <strong id="feeTotalDisplay">₹100</strong>
           </div>
         </div>
 
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline" onclick="closeBookingModal()">Cancel</button>
-          <button type="submit" class="btn btn-primary" id="confirmBookingBtn">Confirm & Book Slot</button>
+          <button type="button" class="btn btn-outline" id="cancelBookingModalBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="confirmBookingBtn">Confirm &amp; Book Slot</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: BOOKING CONFIRMATION RECEIPT -->
+  <!-- MODAL: BOOKING CONFIRMATION RECEIPT WITH QR CODE -->
   <div id="confirmationModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
     <div class="modal-box confirmation-box">
-      <div class="modal-header header-success">
-        <div class="success-icon-wrap">
-          <span class="checkmark">✓</span>
-        </div>
+      <div class="modal-header header-success" id="ticketModalHeader">
+        <div class="success-icon-wrap" id="ticketStatusIcon">✓</div>
         <div class="modal-title-wrap">
-          <h3>Booking Confirmed!</h3>
-          <p class="success-subtitle">Your parking slot is officially reserved.</p>
+          <h3 id="ticketModalTitle">Booking Confirmed!</h3>
+          <p class="success-subtitle" id="ticketModalSubtitle">Your parking slot is officially reserved.</p>
         </div>
-        <button class="modal-close-btn" onclick="closeConfirmationModal()" title="Close">&times;</button>
+        <button type="button" class="modal-close-btn" id="closeConfirmationModalBtn" title="Close">&times;</button>
       </div>
 
       <div class="modal-body">
@@ -331,18 +647,26 @@
         <div class="parking-ticket" id="printableTicket">
           <div class="ticket-header">
             <div class="ticket-brand">🅿️ ParkEase Digital Pass</div>
-            <div class="ticket-badge">CONFIRMED</div>
+            <div class="ticket-badge" id="ticketStatusBadge">CONFIRMED</div>
           </div>
 
-          <div class="ticket-booking-id-block">
-            <span class="ticket-label">BOOKING ID</span>
-            <div class="ticket-booking-id">
-              <span id="ticketBookingId">PRK-94812</span>
-              <button class="btn-copy" onclick="copyBookingId()" title="Copy Booking ID">📋 Copy</button>
+          <div class="ticket-qr-hero">
+            <div class="ticket-qr-box" id="ticketQrContainer" aria-label="Booking QR Code"></div>
+            <div class="ticket-id-side">
+              <span class="ticket-label">BOOKING ID</span>
+              <div class="ticket-booking-id">
+                <span id="ticketBookingId">PRK-000000</span>
+              </div>
+              <button type="button" class="btn-copy" id="copyBookingIdBtn" title="Copy Booking ID">📋 Copy ID</button>
+              <p class="qr-caption">Scan at entry barrier</p>
             </div>
           </div>
 
           <div class="ticket-details-grid">
+            <div class="ticket-detail-item full-width">
+              <span class="ticket-label">PARKING LOCATION</span>
+              <span class="ticket-val" id="ticketLocationName">Downtown Central Plaza</span>
+            </div>
             <div class="ticket-detail-item">
               <span class="ticket-label">SLOT RESERVED</span>
               <span class="ticket-val highlight" id="ticketSlotName">Slot 1</span>
@@ -353,34 +677,38 @@
             </div>
             <div class="ticket-detail-item">
               <span class="ticket-label">RESERVATION DATE</span>
-              <span class="ticket-val" id="ticketDate">2026-09-17</span>
+              <span class="ticket-val" id="ticketDate">2026-12-03</span>
             </div>
             <div class="ticket-detail-item">
-              <span class="ticket-label">START TIME & DURATION</span>
+              <span class="ticket-label">TIME &amp; DURATION</span>
               <span class="ticket-val" id="ticketTime">10:00 AM (2 Hours)</span>
             </div>
             <div class="ticket-detail-item">
               <span class="ticket-label">CUSTOMER NAME</span>
-              <span class="ticket-val" id="ticketCustomerName">John Doe</span>
+              <span class="ticket-val" id="ticketCustomerName">Alex Rivera</span>
+            </div>
+            <div class="ticket-detail-item">
+              <span class="ticket-label">TOTAL PARKING FEE</span>
+              <span class="ticket-val text-green" id="ticketTotalFee">₹100</span>
             </div>
             <div class="ticket-detail-item">
               <span class="ticket-label">PHONE NUMBER</span>
               <span class="ticket-val" id="ticketCustomerPhone">9876543210</span>
             </div>
-            <div class="ticket-detail-item full-width">
+            <div class="ticket-detail-item">
               <span class="ticket-label">VEHICLE NUMBER</span>
               <span class="ticket-val vehicle-plate" id="ticketVehicleNumber">MH-12-AB-1234</span>
             </div>
           </div>
 
           <div class="ticket-footer">
-            <span class="ticket-qr-placeholder">🏁 Show this pass upon parking entry</span>
+            <span>🏁 Show this QR pass upon parking entry</span>
           </div>
         </div>
 
         <div class="modal-footer flex-between">
-          <button type="button" class="btn btn-outline" onclick="window.print()">🖨️ Print Pass</button>
-          <button type="button" class="btn btn-primary" onclick="closeConfirmationModal()">Done</button>
+          <button type="button" class="btn btn-outline" id="printTicketBtn">🖨️ Print Pass</button>
+          <button type="button" class="btn btn-primary" id="doneTicketBtn">Done</button>
         </div>
       </div>
     </div>
@@ -389,17 +717,18 @@
   <!-- Footer -->
   <footer class="site-footer">
     <div class="container footer-container">
-      <p>&copy; 2026 ParkEase System. Fast, responsive, & local.</p>
+      <p>&copy; 2026 ParkEase Smart Parking System. Persistent Backend &amp; Database.</p>
       <div class="footer-links">
         <span>🟢 Available</span>
         <span>•</span>
         <span>🔴 Booked</span>
         <span>•</span>
-        <button class="footer-admin-link" onclick="switchView('adminView')">Admin Login</button>
+        <button type="button" class="footer-admin-link" id="footerAdminBtn">Admin Portal</button>
       </div>
     </div>
   </footer>
 
+  <script src="qrcode.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

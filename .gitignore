@@ -1,0 +1,6 @@
+# Compiled artifacts & runtime state
+backend/build/
+data/
+*.class
+*.log
+*.tmp
